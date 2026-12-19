@@ -25,7 +25,7 @@ dependencies {
     compileOnly("net.thenextlvl:vault-api:1.7.1")
     compileOnly("net.thenextlvl:worlds:4.6.0")
 
-    implementation("net.thenextlvl.version-checker:modrinth-paper:1.0.1")
+    implementation("net.thenextlvl.version-checker:modrinth-paper:1.0.2")
     implementation("net.thenextlvl:i18n:2.0.0")
     implementation("net.thenextlvl:nbt:4.3.6")
 

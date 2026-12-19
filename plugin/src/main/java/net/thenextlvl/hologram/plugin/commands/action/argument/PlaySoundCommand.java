@@ -47,7 +47,7 @@ public final class PlaySoundCommand extends HologramActionCommand<Sound> {
             final var volume = tryGetArgument(context, "volume", float.class).orElse(1f);
             final var pitch = tryGetArgument(context, "pitch", float.class).orElse(1f);
             final var sound = RegistryArgumentExtractor.getTypedKey(context, RegistryKey.SOUND_EVENT, "sound");
-            return addAction(context, hologram, line, Sound.sound(sound, source, volume, pitch));
+            return addAction(context, hologram, line, Sound.sound(sound.key(), source, volume, pitch));
         });
     }
 }

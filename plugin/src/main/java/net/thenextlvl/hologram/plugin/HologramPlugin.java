@@ -1,7 +1,8 @@
 package net.thenextlvl.hologram.plugin;
 
 import dev.faststats.ErrorTracker;
-import dev.faststats.bukkit.BukkitContext;
+import dev.faststats.FastStatsContext;
+import dev.faststats.bukkit.FastStatsBukkit;
 import io.papermc.paper.ServerBuildInfo;
 import io.papermc.paper.math.Position;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
@@ -114,10 +115,10 @@ public final class HologramPlugin extends JavaPlugin {
     private final SimpleClickActionFactory clickActionFactory = new SimpleClickActionFactory(this);
 
     private final Metrics metrics = new Metrics(this, 25817);
-    private final BukkitContext fastStats = new BukkitContext.Factory(this, "27b63937a461e94208f25b105af290cf")
+    private final FastStatsContext fastStats = FastStatsBukkit.builder(this)
             .metrics(dev.faststats.Metrics.Factory::create)
             .errorTrackerService(ERROR_TRACKER)
-            .create();
+            .build();
 
     private final PluginVersionChecker versionChecker = new PluginVersionChecker(this);
 
@@ -148,6 +149,7 @@ public final class HologramPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        fastStats.ready();
         getServer().getGlobalRegionScheduler().runAtFixedRate(this, ignored -> {
             hologramProvider().getHolograms()
                     .map(PaperHologram.class::cast)
@@ -156,7 +158,6 @@ public final class HologramPlugin extends JavaPlugin {
         registerCommands();
         registerChannels();
         registerListeners();
-        fastStats.ready();
     }
 
     private void registerChannels() {
@@ -188,8 +189,8 @@ public final class HologramPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         provider.forEachHologram(Hologram::persist);
-        fastStats.shutdown();
         metrics.shutdown();
+        fastStats.shutdown();
     }
 
     public PaperHologramProvider hologramProvider() {

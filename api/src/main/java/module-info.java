@@ -13,7 +13,6 @@ module net.thenextlvl.holograms {
     requires net.kyori.adventure.key;
     requires net.kyori.adventure.text.minimessage;
     requires net.thenextlvl.binder;
-    requires org.bukkit;
     requires org.joml;
     requires org.slf4j;
 

@@ -8,13 +8,18 @@ java {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.2.build.+")
+    compileOnly("io.papermc.paper:paper-api:26.4.build.+")
     implementation("net.thenextlvl:static-binder:0.1.3")
+}
+
+tasks.compileJava {
+    options.compilerArgs.addAll(listOf("--add-reads", "net.thenextlvl.holograms=ALL-UNNAMED"))
 }
 
 tasks.withType<Javadoc>().configureEach {
     val options = options as StandardJavadocDocletOptions
     options.tags("apiNote:a:API Note:", "implSpec:a:Implementation Requirements:")
+    options.addStringOption("-add-reads", "net.thenextlvl.holograms=ALL-UNNAMED")
 }
 
 publishing {

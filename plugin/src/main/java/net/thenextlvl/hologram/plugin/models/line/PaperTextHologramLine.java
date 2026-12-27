@@ -53,15 +53,13 @@ public final class PaperTextHologramLine extends PaperDisplayHologramLine<TextDi
         final var translated = plugin.translations().translate(audience, text, 0);
         final var player = audience instanceof Player ? (Player) audience : null;
 
-        final var papiFormatter = player != null ? plugin.papiFormatter : null;
-        final var formatted = papiFormatter != null ? papiFormatter.format(player, translated) : translated;
-
         final var builder = TagResolver.builder();
 
         builder.resolver(StandardTags.defaults());
         builder.resolver(ImageTagResolver.INSTANCE);
 
-        final var miniFormatter = plugin.miniFormatter;
+        final var servicePlaceholders = plugin.servicePlaceholders;
+        final var miniFormatter = servicePlaceholders == null ? plugin.miniFormatter : null;
         if (miniFormatter != null) builder.resolver(miniFormatter.tagResolver());
 
         final var online = hologram.getPlugin().getServer().getOnlinePlayers().size();
@@ -90,6 +88,10 @@ public final class PaperTextHologramLine extends PaperDisplayHologramLine<TextDi
             builder.tag("pages", Tag.inserting(Component.text(hologram.getPageCount())));
         });
 
+        if (servicePlaceholders != null) return servicePlaceholders.parse(translated, player, builder.build());
+
+        final var papiFormatter = player != null ? plugin.papiFormatter : null;
+        final var formatted = papiFormatter != null ? papiFormatter.format(player, translated) : translated;
         return MiniMessage.miniMessage().deserialize(formatted, audience, builder.build());
     }
 

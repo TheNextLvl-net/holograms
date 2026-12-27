@@ -60,6 +60,7 @@ import net.thenextlvl.hologram.plugin.listeners.WorldMigrationListener;
 import net.thenextlvl.hologram.plugin.locale.HologramTranslationStore;
 import net.thenextlvl.hologram.plugin.locale.MiniPlaceholdersFormatter;
 import net.thenextlvl.hologram.plugin.locale.PlaceholderAPIFormatter;
+import net.thenextlvl.hologram.plugin.locale.ServicePlaceholders;
 import net.thenextlvl.hologram.plugin.models.PaperHologram;
 import net.thenextlvl.hologram.plugin.models.line.PaperBlockHologramLine;
 import net.thenextlvl.hologram.plugin.models.line.PaperEntityHologramLine;
@@ -132,6 +133,7 @@ public final class HologramPlugin extends JavaPlugin {
 
     private final HologramTranslationStore translations = new HologramTranslationStore(this);
 
+    public volatile @Nullable ServicePlaceholders servicePlaceholders = null;
     public @Nullable MiniPlaceholdersFormatter miniFormatter = null;
     public @Nullable PlaceholderAPIFormatter papiFormatter = null;
     public EconomyProvider economyProvider = new EmptyEconomyProvider(this);

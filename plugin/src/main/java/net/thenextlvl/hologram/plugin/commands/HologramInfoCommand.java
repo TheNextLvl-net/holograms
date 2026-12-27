@@ -32,6 +32,7 @@ import java.time.Duration;
 import java.util.stream.IntStream;
 
 import static net.thenextlvl.hologram.plugin.commands.HologramCommand.hologramArgument;
+import static net.thenextlvl.hologram.plugin.commands.HologramCommand.shownPage;
 
 @NullMarked
 final class HologramInfoCommand extends SimpleCommand {
@@ -53,8 +54,9 @@ final class HologramInfoCommand extends SimpleCommand {
     public int run(final CommandContext<CommandSourceStack> context) {
         final var sender = context.getSource().getSender();
         final var hologram = context.getArgument("hologram", Hologram.class);
+        final var shown = shownPage(context, hologram);
         final var requestedPage = tryGetArgument(context, "page", int.class).orElse(1);
-        final var maxPages = Math.max(1, hologram.getLines()
+        final var maxPages = Math.max(1, shown.getLines()
                 .filter(PagedHologramLine.class::isInstance)
                 .map(PagedHologramLine.class::cast)
                 .mapToInt(PagedHologramLine::getPageCount)
@@ -63,20 +65,20 @@ final class HologramInfoCommand extends SimpleCommand {
 
         plugin.bundle().sendMessage(sender, "hologram.info.header",
                 Placeholder.unparsed("hologram", hologram.getName()),
-                Formatter.booleanChoice("plural", hologram.getLineCount() != 1),
-                Formatter.number("amount", hologram.getLineCount()));
+                Formatter.booleanChoice("plural", shown.getLineCount() != 1),
+                Formatter.number("amount", shown.getLineCount()));
 
-        if (hologram.getLineCount() == 0) {
+        if (shown.getLineCount() == 0) {
             sender.sendMessage(getEmptyLine(sender, hologram));
             return SINGLE_SUCCESS;
         }
 
-        IntStream.range(0, hologram.getLineCount()).forEach(index -> {
-            final var line = hologram.getLine(index).orElse(null);
+        IntStream.range(0, shown.getLineCount()).forEach(index -> {
+            final var line = shown.getLine(index).orElse(null);
             if (line == null) return;
             final var lineNumber = index + 1;
             plugin.bundle().sendMessage(sender, "hologram.info.line",
-                    Placeholder.parsed("tree", index + 1 == hologram.getLineCount() ? "└" : "├"),
+                    Placeholder.parsed("tree", index + 1 == shown.getLineCount() ? "└" : "├"),
                     Placeholder.component("line", getInfoLine(sender, hologram, line, lineNumber, page)));
         });
 

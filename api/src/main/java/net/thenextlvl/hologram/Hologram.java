@@ -1,15 +1,8 @@
 package net.thenextlvl.hologram;
 
-import net.thenextlvl.hologram.line.BlockHologramLine;
-import net.thenextlvl.hologram.line.EntityHologramLine;
-import net.thenextlvl.hologram.line.HologramLine;
-import net.thenextlvl.hologram.line.ItemHologramLine;
-import net.thenextlvl.hologram.line.PagedHologramLine;
-import net.thenextlvl.hologram.line.TextHologramLine;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
@@ -18,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -25,12 +19,14 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 /**
- * An interface that represents a hologram
+ * An interface that represents a hologram.
+ * <p>
+ * A hologram has one or more {@link #getPages() pages}. The methods for lines are those of the first page.
  *
  * @since 0.1.0
  */
 @ApiStatus.NonExtendable
-public interface Hologram extends HologramLike, Iterable<HologramLine>, Copyable<Hologram> {
+public interface Hologram extends HologramLike, HologramLines, Copyable<Hologram> {
     /**
      * Sets the name of the hologram.
      * <p>
@@ -75,326 +71,107 @@ public interface Hologram extends HologramLike, Iterable<HologramLine>, Copyable
     CompletableFuture<Boolean> teleportAsync(Location location);
 
     /**
-     * Returns all lines of this hologram.
+     * Returns the pages of the hologram.
      *
-     * @return a stream of hologram lines
-     * @since 0.4.0
+     * @return the pages, at least one
+     * @since 1.6.0
+     */
+    @Unmodifiable
+    @Contract(pure = true)
+    List<HologramPage> getPages();
+
+    /**
+     * Returns the page at the given index.
+     *
+     * @param index page index
+     * @return the page, or empty if there is none
+     * @since 1.6.0
      */
     @Contract(pure = true)
-    Stream<HologramLine> getLines();
+    Optional<HologramPage> getPage(int index);
 
     /**
-     * Returns the number of lines in this hologram.
+     * Returns the number of pages.
      *
-     * @return number of lines
-     * @since 0.1.0
+     * @return the number of pages, at least one
+     * @since 1.6.0
      */
     @Contract(pure = true)
-    int getLineCount();
+    int getPageCount();
 
     /**
-     * Returns the line at the given index.
+     * Adds an empty page after the last one.
      *
-     * @param index line index
-     * @return line at the given index
-     * @since 0.4.0
-     */
-    @Contract(pure = true)
-    Optional<HologramLine> getLine(int index);
-
-    /**
-     * Returns the line at the given index if the line is of the given type.
-     *
-     * @param index line index
-     * @param type  line type
-     * @param <T>   line type
-     * @return an optional containing the line at the given index of the given type
-     * @since 0.4.0
-     */
-    @Contract(pure = true)
-    <T extends HologramLine> Optional<T> getLine(int index, Class<T> type);
-
-    /**
-     * Returns the index of the given line.
-     *
-     * @param line the line to find the index of
-     * @return index of the given line or {@code -1} if the line is not found
-     * @see java.util.List#indexOf(Object)
-     * @since 0.4.0
-     */
-    @Contract(pure = true)
-    int getLineIndex(HologramLine line);
-
-    /**
-     * Removes the given line from this hologram.
-     *
-     * @param line the line to remove
-     * @return {@code true} if the line was removed, {@code false} otherwise
-     * @since 0.1.0
-     */
-    @Contract(mutates = "this")
-    boolean removeLine(HologramLine line);
-
-    /**
-     * Removes the line at the given index from this hologram.
-     *
-     * @param index the index of the line to remove
-     * @return {@code true} if the line was removed, {@code false} otherwise
-     * @since 0.1.0
-     */
-    @Contract(mutates = "this")
-    boolean removeLine(int index);
-
-    /**
-     * Removes all the given lines from this hologram.
-     *
-     * @param lines the lines to remove
-     * @return {@code true} if any lines were removed, {@code false} otherwise
-     * @since 0.1.0
-     */
-    @Contract(mutates = "this")
-    boolean removeLines(Collection<HologramLine> lines);
-
-    /**
-     * Removes all lines from this hologram.
-     *
-     * @return {@code true} if any lines were removed, {@code false} otherwise
-     * @since 1.0.0
-     */
-    @Contract(mutates = "this")
-    boolean clearLines();
-
-    /**
-     * Checks if the given line is in this hologram.
-     *
-     * @param line the line to check
-     * @return {@code true} if this hologram has the given line, {@code false} otherwise
-     * @since 0.1.0
-     */
-    @Contract(pure = true)
-    boolean hasLine(HologramLine line);
-
-    /**
-     * Moves the line at the given index to the given index.
-     *
-     * @param from source index
-     * @param to   destination index
-     * @return {@code true} if the line was moved, {@code false} otherwise
-     * @since 0.3.0
-     */
-    @Contract(mutates = "this")
-    boolean moveLine(int from, int to);
-
-    /**
-     * Swaps the lines at the given indices.
-     *
-     * @param line1 first line index
-     * @param line2 second line index
-     * @return {@code true} if the lines were swapped, {@code false} otherwise
-     * @since 0.3.0
-     */
-    @Contract(mutates = "this")
-    boolean swapLines(int line1, int line2);
-
-    /**
-     * Adds an entity line to this hologram.
-     *
-     * @param entityType entity type
-     * @return a new entity hologram line
-     * @throws IllegalArgumentException if the entity type is not spawnable
-     * @since 0.3.0
-     */
-    @Contract(value = "_ -> new", mutates = "this")
-    EntityHologramLine addEntityLine(EntityType entityType) throws IllegalArgumentException;
-
-    /**
-     * Adds an entity line to this hologram.
-     *
-     * @param entityType entity type
-     * @return a new entity hologram line
-     * @throws IllegalArgumentException if the entity type is not spawnable
-     * @since 0.1.0
-     */
-    @Contract(value = "_ -> new", mutates = "this")
-    EntityHologramLine addEntityLine(Class<? extends Entity> entityType) throws IllegalArgumentException;
-
-    /**
-     * Adds an entity line to this hologram at the given index.
-     *
-     * @param entityType entity type
-     * @param index      line index
-     * @return a new entity hologram line
-     * @throws IllegalArgumentException  if the entity type is not spawnable
-     * @throws IndexOutOfBoundsException if the index is out of bounds
-     * @since 0.6.0
-     */
-    @Contract(value = "_, _ -> new", mutates = "this")
-    EntityHologramLine addEntityLine(int index, EntityType entityType) throws IllegalArgumentException, IndexOutOfBoundsException;
-
-    /**
-     * Adds an entity line to this hologram at the given index.
-     *
-     * @param entityType entity type
-     * @param index      line index
-     * @return a new entity hologram line
-     * @throws IllegalArgumentException  if the entity type is not spawnable
-     * @throws IndexOutOfBoundsException if the index is out of bounds
-     * @since 0.6.0
-     */
-    @Contract(value = "_, _ -> new", mutates = "this")
-    EntityHologramLine addEntityLine(int index, Class<? extends Entity> entityType) throws IllegalArgumentException, IndexOutOfBoundsException;
-
-    /**
-     * Adds a block line to this hologram.
-     *
-     * @return a new block hologram line
-     * @since 0.1.0
+     * @return the new page
+     * @since 1.6.0
      */
     @Contract(value = " -> new", mutates = "this")
-    BlockHologramLine addBlockLine();
+    HologramPage addPage();
 
     /**
-     * Adds a block line to this hologram at the given index.
+     * Inserts an empty page.
      *
-     * @param index line index
-     * @return a new block hologram line
+     * @param index page index
+     * @return the new page
      * @throws IndexOutOfBoundsException if the index is out of bounds
-     * @since 0.1.0
+     * @since 1.6.0
      */
     @Contract(value = "_ -> new", mutates = "this")
-    BlockHologramLine addBlockLine(int index) throws IndexOutOfBoundsException;
+    HologramPage addPage(int index) throws IndexOutOfBoundsException;
 
     /**
-     * Adds an item line to this hologram.
+     * Removes a page. The last remaining page cannot be removed.
      *
-     * @return a new item hologram line
-     * @since 0.1.0
+     * @param index page index
+     * @return {@code true} if the page was removed, {@code false} otherwise
+     * @since 1.6.0
      */
-    @Contract(value = " -> new", mutates = "this")
-    ItemHologramLine addItemLine();
+    @Contract(mutates = "this")
+    boolean removePage(int index);
 
     /**
-     * Adds an item line to this hologram at the given index.
+     * Moves a page to another index.
      *
-     * @param index line index
-     * @return a new item hologram line
+     * @param from index of the page
+     * @param to   new index of the page
+     * @return {@code true} if the page was moved, {@code false} otherwise
+     * @since 1.6.0
+     */
+    @Contract(mutates = "this")
+    boolean movePage(int from, int to);
+
+    /**
+     * Returns the page the player sees. That is the first one until it is changed, and again after the player left.
+     *
+     * @param player player
+     * @return the page of the player
+     * @since 1.6.0
+     */
+    @Contract(pure = true)
+    HologramPage getCurrentPage(Player player);
+
+    /**
+     * Shows a page to the player.
+     *
+     * @param player player
+     * @param index  page index
+     * @return a future that completes with {@code true} if the page was changed, {@code false} otherwise
      * @throws IndexOutOfBoundsException if the index is out of bounds
-     * @since 0.1.0
+     * @since 1.6.0
      */
-    @Contract(value = "_ -> new", mutates = "this")
-    ItemHologramLine addItemLine(int index) throws IndexOutOfBoundsException;
+    @Contract(mutates = "this")
+    CompletableFuture<Boolean> setPage(Player player, int index) throws IndexOutOfBoundsException;
 
     /**
-     * Adds a text line to this hologram.
+     * Turns the page for the player. The first page follows the last one.
      *
-     * @return a new text hologram line
-     * @since 0.1.0
+     * @param player player
+     * @param amount number of pages to turn, negative to turn back
+     * @return a future that completes with {@code true} if the page was changed, {@code false} otherwise
+     * @since 1.6.0
      */
-    @Contract(value = " -> new", mutates = "this")
-    TextHologramLine addTextLine();
-
-    /**
-     * Adds a text line to this hologram at the given index.
-     *
-     * @param index line index
-     * @return a new text hologram line
-     * @throws IndexOutOfBoundsException if the index is out of bounds
-     * @since 0.1.0
-     */
-    @Contract(value = "_ -> new", mutates = "this")
-    TextHologramLine addTextLine(int index) throws IndexOutOfBoundsException;
-
-    /**
-     * Adds a paged line to this hologram.
-     * A paged line can contain multiple pages of different line types
-     * that cycle through at a configurable interval.
-     *
-     * @return a new paged hologram line
-     * @since 0.5.0
-     */
-    @Contract(value = " -> new", mutates = "this")
-    PagedHologramLine addPagedLine();
-
-    /**
-     * Adds a paged line to this hologram at the given index.
-     *
-     * @param index line index
-     * @return a new paged hologram line
-     * @throws IndexOutOfBoundsException if the index is out of bounds
-     * @since 0.5.0
-     */
-    @Contract(value = "_ -> new", mutates = "this")
-    PagedHologramLine addPagedLine(int index) throws IndexOutOfBoundsException;
-
-    /**
-     * Sets a paged line at the given index.
-     *
-     * @param index line index
-     * @return a new paged hologram line
-     * @throws IndexOutOfBoundsException if the index is out of bounds
-     * @since 0.5.0
-     */
-    @Contract(value = "_ -> new", mutates = "this")
-    PagedHologramLine setPagedLine(int index) throws IndexOutOfBoundsException;
-
-    /**
-     * Sets an entity line at the given index.
-     *
-     * @param entityType entity type
-     * @param index      line index
-     * @return a new entity hologram line
-     * @throws IllegalArgumentException  if the entity type is not spawnable
-     * @throws IndexOutOfBoundsException if the index is out of bounds
-     * @since 0.6.0
-     */
-    @Contract(value = "_, _ -> new", mutates = "this")
-    EntityHologramLine setEntityLine(int index, EntityType entityType) throws IllegalArgumentException, IndexOutOfBoundsException;
-
-    /**
-     * Sets an entity line at the given index.
-     *
-     * @param entityType entity type
-     * @param index      line index
-     * @return a new entity hologram line
-     * @throws IllegalArgumentException  if the entity type is not spawnable
-     * @throws IndexOutOfBoundsException if the index is out of bounds
-     * @since 0.6.0
-     */
-    @Contract(value = "_, _ -> new", mutates = "this")
-    EntityHologramLine setEntityLine(int index, Class<? extends Entity> entityType) throws IllegalArgumentException, IndexOutOfBoundsException;
-
-    /**
-     * Sets a block line at the given index.
-     *
-     * @param index line index
-     * @return a new block hologram line
-     * @throws IndexOutOfBoundsException if the index is out of bounds
-     * @since 0.3.0
-     */
-    @Contract(value = "_ -> new", mutates = "this")
-    BlockHologramLine setBlockLine(int index) throws IndexOutOfBoundsException;
-
-    /**
-     * Sets an item line at the given index.
-     *
-     * @param index line index
-     * @return a new item hologram line
-     * @throws IndexOutOfBoundsException if the index is out of bounds
-     * @since 0.3.0
-     */
-    @Contract(value = "_ -> new", mutates = "this")
-    ItemHologramLine setItemLine(int index) throws IndexOutOfBoundsException;
-
-    /**
-     * Sets a text line at the given index.
-     *
-     * @param index line index
-     * @return a new text hologram line
-     * @throws IndexOutOfBoundsException if the index is out of bounds
-     * @since 0.3.0
-     */
-    @Contract(value = "_ -> new", mutates = "this")
-    TextHologramLine setTextLine(int index) throws IndexOutOfBoundsException;
+    @Contract(mutates = "this")
+    CompletableFuture<Boolean> cyclePage(Player player, int amount);
 
     /**
      * Returns the view permission of this hologram.

@@ -63,7 +63,7 @@ public class PaperHologramProvider implements HologramProvider {
     @Override
     public Optional<HologramLine> getHologramLine(final Entity entity) {
         return getHolograms(entity.getWorld())
-                .flatMap(Hologram::getLines)
+                .flatMap(hologram -> ((PaperHologram) hologram).getAllLines())
                 .filter(line -> line.isPart(entity))
                 .findFirst();
     }

@@ -28,6 +28,7 @@ import java.util.function.Consumer;
 
 import static com.mojang.brigadier.Command.SINGLE_SUCCESS;
 import static net.thenextlvl.hologram.plugin.commands.HologramCommand.hologramArgument;
+import static net.thenextlvl.hologram.plugin.commands.HologramCommand.shownPage;
 
 @NullMarked
 public final class HologramPageAddCommand extends BrigadierCommand {
@@ -78,7 +79,7 @@ public final class HologramPageAddCommand extends BrigadierCommand {
         final var sender = context.getSource().getSender();
         final var hologram = context.getArgument("hologram", Hologram.class);
         final var lineIndex = context.getArgument("line", int.class) - 1;
-        final var line = hologram.getLine(lineIndex).orElse(null);
+        final var line = shownPage(context, hologram).getLine(lineIndex).orElse(null);
 
         if (line == null) {
             plugin.bundle().sendMessage(sender, "hologram.line.invalid");

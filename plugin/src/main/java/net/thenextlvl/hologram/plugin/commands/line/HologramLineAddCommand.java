@@ -12,6 +12,7 @@ import io.papermc.paper.registry.RegistryKey;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.thenextlvl.hologram.Hologram;
+import net.thenextlvl.hologram.HologramLines;
 import net.thenextlvl.hologram.plugin.HologramPlugin;
 import net.thenextlvl.hologram.plugin.commands.CommandItems;
 import net.thenextlvl.hologram.plugin.commands.brigadier.BrigadierCommand;
@@ -25,6 +26,7 @@ import java.util.function.Consumer;
 
 import static com.mojang.brigadier.Command.SINGLE_SUCCESS;
 import static net.thenextlvl.hologram.plugin.commands.HologramCommand.hologramArgument;
+import static net.thenextlvl.hologram.plugin.commands.HologramCommand.shownPage;
 
 @NullMarked
 public final class HologramLineAddCommand extends BrigadierCommand {
@@ -51,35 +53,35 @@ public final class HologramLineAddCommand extends BrigadierCommand {
 
     private int addBlockLine(final CommandContext<CommandSourceStack> context) {
         final var block = context.getArgument("block", BlockState.class).getBlockData();
-        return addLine(context, hologram -> hologram.addBlockLine().setBlock(block));
+        return addLine(context, page -> page.addBlockLine().setBlock(block));
     }
 
     private int addEntityLine(final CommandContext<CommandSourceStack> context) {
         final var entity = context.getArgument("entity", EntityType.class);
-        return addLine(context, hologram -> hologram.addEntityLine(entity));
+        return addLine(context, page -> page.addEntityLine(entity));
     }
 
     private int addItemLine(final CommandContext<CommandSourceStack> context) {
         final var item = tryGetArgument(context, "item", ItemStack.class)
                 .orElseGet(() -> CommandItems.getHeldItem(context));
-        return addLine(context, hologram -> hologram.addItemLine().setItemStack(item));
+        return addLine(context, page -> page.addItemLine().setItemStack(item));
     }
 
     private int addTextLine(final CommandContext<CommandSourceStack> context) {
         final var text = context.getArgument("text", String.class);
-        return addLine(context, hologram -> hologram.addTextLine().setUnparsedText(text));
+        return addLine(context, page -> page.addTextLine().setUnparsedText(text));
     }
 
     private int addPagedLine(final CommandContext<CommandSourceStack> context) {
-        return addLine(context, Hologram::addPagedLine);
+        return addLine(context, HologramLines::addPagedLine);
     }
 
-    private int addLine(final CommandContext<CommandSourceStack> context, final Consumer<Hologram> consumer) {
+    private int addLine(final CommandContext<CommandSourceStack> context, final Consumer<HologramLines> consumer) {
         final var hologram = context.getArgument("hologram", Hologram.class);
-        consumer.accept(hologram);
+        consumer.accept(shownPage(context, hologram));
         plugin.bundle().sendMessage(context.getSource().getSender(), "hologram.line.add",
                 Placeholder.unparsed("hologram", hologram.getName()),
-                Formatter.number("line", hologram.getLineCount()));
+                Formatter.number("line", shownPage(context, hologram).getLineCount()));
         return SINGLE_SUCCESS;
     }
 }

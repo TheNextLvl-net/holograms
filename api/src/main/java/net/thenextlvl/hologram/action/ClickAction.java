@@ -206,10 +206,11 @@ public interface ClickAction<T> extends Copyable<ClickAction<T>> {
 
     /**
      * Invokes this click action on the given hologram line for the given player.
+     * If the action has a cost, it runs once the player was charged, and not at all if they cannot pay.
      *
      * @param line   hologram line
      * @param player player
-     * @return {@code true} if the action was successfully invoked, {@code false} otherwise
+     * @return {@code true} if the action was invoked or waits for the payment, {@code false} otherwise
      * @since 0.6.0
      */
     boolean invoke(HologramLine line, Player player);

@@ -112,7 +112,7 @@ public final class EntityListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerMove(final PlayerMoveEvent event) {
         plugin.hologramProvider().getHolograms(event.getPlayer())
-                .flatMap(Hologram::getLines)
+                .flatMap(hologram -> hologram.getCurrentPage(event.getPlayer()).getLines())
                 .filter(PaperEntityHologramLine.class::isInstance)
                 .map(PaperEntityHologramLine.class::cast)
                 .forEach(line -> {

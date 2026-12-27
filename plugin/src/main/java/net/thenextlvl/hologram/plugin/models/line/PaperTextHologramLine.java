@@ -66,14 +66,15 @@ public final class PaperTextHologramLine extends PaperDisplayHologramLine<TextDi
 
         final var online = hologram.getPlugin().getServer().getOnlinePlayers().size();
         builder.tag("hologram", Tag.preProcessParsed(hologram.getName()));
-        builder.tag("lines", Tag.inserting(Component.text(hologram.getLineCount())));
         if (player != null) builder.tag("player", Tag.preProcessParsed(player.getName()));
         builder.tag("players", Tag.inserting(Component.text(online)));
 
         final var parentLine = line instanceof final StaticHologramLine staticLine
                 ? staticLine.getParentLine() : Optional.<PagedHologramLine>empty();
+        final var hologramPage = hologram.getPageOf(parentLine.<HologramLine>map(parent -> parent).orElse(line));
+        builder.tag("lines", Tag.inserting(Component.text(hologramPage.getLineCount())));
         parentLine.ifPresentOrElse(parent -> {
-            builder.tag("line", Tag.inserting(Component.text(hologram.getLineIndex(parent) + 1)));
+            builder.tag("line", Tag.inserting(Component.text(hologramPage.getLineIndex(parent) + 1)));
             final var pageCount = parent.getPages()
                     .filter(page -> player == null || page.canSee(player))
                     .count();
@@ -83,7 +84,11 @@ public final class PaperTextHologramLine extends PaperDisplayHologramLine<TextDi
                     .count();
             builder.tag("page", Tag.inserting(Component.text(visiblePageIndex + 1)));
             builder.tag("pages", Tag.inserting(Component.text(pageCount)));
-        }, () -> builder.tag("line", Tag.inserting(Component.text(hologram.getLineIndex(line) + 1))));
+        }, () -> {
+            builder.tag("line", Tag.inserting(Component.text(hologramPage.getLineIndex(line) + 1)));
+            builder.tag("page", Tag.inserting(Component.text(hologramPage.getIndex() + 1)));
+            builder.tag("pages", Tag.inserting(Component.text(hologram.getPageCount())));
+        });
 
         return MiniMessage.miniMessage().deserialize(formatted, audience, builder.build());
     }

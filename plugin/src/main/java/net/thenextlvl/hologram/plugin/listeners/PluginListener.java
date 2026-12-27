@@ -1,5 +1,6 @@
 package net.thenextlvl.hologram.plugin.listeners;
 
+import net.thenextlvl.hologram.plugin.service.ServiceClickListener;
 import net.thenextlvl.hologram.plugin.HologramPlugin;
 import net.thenextlvl.hologram.plugin.economy.ServiceEconomyProvider;
 import net.thenextlvl.hologram.plugin.economy.VaultEconomyProvider;
@@ -36,7 +37,7 @@ public final class PluginListener implements Listener {
 
         if (isPlugin(event.getPlugin(), "ServiceIO")) {
             final var version = event.getPlugin().getPluginMeta().getVersion();
-            if (version.startsWith("3.")) {
+            if (supportsServices(event.getPlugin())) {
                 plugin.getServer().getServicesManager().register(
                         HologramController.class,
                         new ServiceHologramController(plugin),
@@ -44,14 +45,28 @@ public final class PluginListener implements Listener {
                         ServicePriority.Highest
                 );
 
-                plugin.economyProvider = new ServiceEconomyProvider(event.getPlugin());
+                plugin.getServer().getPluginManager().registerEvents(new ServiceClickListener(), plugin);
+
+                plugin.economyProvider = new ServiceEconomyProvider();
                 plugin.getComponentLogger().info("ServiceIO detected, using for all services");
             } else {
-                plugin.getComponentLogger().warn("ServiceIO version {} is not supported (requires v3)", version);
+                plugin.getComponentLogger().warn("ServiceIO version {} is not supported (requires 3.0.0-rc.0 or newer)", version);
             }
         } else if (isPlugin(event.getPlugin(), "Vault")) {
             plugin.economyProvider = new VaultEconomyProvider(event.getPlugin());
             plugin.getComponentLogger().info("Vault detected, using for economy");
+        }
+    }
+
+    /**
+     * Checks for the hologram API of version 3, which the snapshots of version 3 do not have.
+     */
+    private boolean supportsServices(final Plugin serviceIO) {
+        try {
+            Class.forName("net.thenextlvl.service.hologram.line.PagedLine", false, serviceIO.getClass().getClassLoader());
+            return true;
+        } catch (final ClassNotFoundException e) {
+            return false;
         }
     }
 

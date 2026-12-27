@@ -14,6 +14,7 @@ import net.thenextlvl.hologram.plugin.commands.brigadier.BrigadierCommand;
 import org.jspecify.annotations.NullMarked;
 
 import static com.mojang.brigadier.Command.SINGLE_SUCCESS;
+import static net.thenextlvl.hologram.plugin.commands.HologramCommand.shownPage;
 
 @NullMarked
 public final class HologramPageSettingsPauseCommand extends BrigadierCommand {
@@ -31,7 +32,7 @@ public final class HologramPageSettingsPauseCommand extends BrigadierCommand {
         final var hologram = context.getArgument("hologram", Hologram.class);
         final var lineIndex = context.getArgument("line", int.class) - 1;
         final var paused = context.getArgument("paused", boolean.class);
-        final var line = hologram.getLine(lineIndex, PagedHologramLine.class);
+        final var line = shownPage(context, hologram).getLine(lineIndex, PagedHologramLine.class);
 
         if (line.isEmpty()) {
             plugin.bundle().sendMessage(context.getSource().getSender(), "hologram.type.paged",

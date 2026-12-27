@@ -1,5 +1,8 @@
 package net.thenextlvl.hologram.plugin.models.line;
 
+import java.util.LinkedHashMap;
+import java.util.Collections;
+import java.util.concurrent.ConcurrentSkipListMap;
 import net.thenextlvl.hologram.action.ClickAction;
 import net.thenextlvl.hologram.line.HologramLine;
 import net.thenextlvl.hologram.plugin.models.PaperHologram;
@@ -16,12 +19,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 
 @NullMarked
 public abstract class PaperHologramLine implements HologramLine {
-    protected final Map<String, ClickAction<?>> clickActions = new ConcurrentHashMap<>();
+    protected final Map<String, ClickAction<?>> clickActions = new ConcurrentSkipListMap<>();
     private volatile @Nullable String viewPermission;
     private final PaperHologram hologram;
 
@@ -43,7 +45,7 @@ public abstract class PaperHologramLine implements HologramLine {
 
     @Override
     public @Unmodifiable Map<String, ClickAction<?>> getActions() {
-        return Map.copyOf(clickActions);
+        return Collections.unmodifiableMap(new LinkedHashMap<>(clickActions));
     }
 
     @Override

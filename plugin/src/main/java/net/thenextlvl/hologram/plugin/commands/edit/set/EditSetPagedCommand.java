@@ -3,11 +3,11 @@ package net.thenextlvl.hologram.plugin.commands.edit.set;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import net.thenextlvl.hologram.Hologram;
+import net.thenextlvl.hologram.HologramLines;
 import net.thenextlvl.hologram.plugin.HologramPlugin;
 import net.thenextlvl.hologram.plugin.commands.edit.EditCommand;
-import net.thenextlvl.hologram.plugin.commands.edit.LineTargetResolver;
 import net.thenextlvl.hologram.plugin.commands.edit.LineTargetResolver.LineType;
+import net.thenextlvl.hologram.plugin.commands.edit.LineTargetResolver;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
@@ -27,7 +27,7 @@ final class EditSetPagedCommand extends EditCommand {
 
     protected int run(final CommandContext<CommandSourceStack> context, final LineTargetResolver resolver) {
         return EditSetCommand.setLine(resolver, LineType.PAGED, (line) -> {
-        }, Hologram::setPagedLine, (idk, id) -> {
+        }, HologramLines::setPagedLine, (idk, id) -> {
             throw new IllegalArgumentException("Cannot set paged line for paged hologram");
         });
     }

@@ -21,7 +21,8 @@ dependencies {
     compileOnly("io.github.miniplaceholders:miniplaceholders-api:3.2.1-SNAPSHOT")
     compileOnly("me.clip:placeholderapi:2.12.3")
 
-    compileOnly("net.thenextlvl:service-io:3.0.0-pre11")
+    compileOnly("net.thenextlvl:service-io:3.0.0-rc.0")
+    compileOnly("net.thenextlvl.services:effect-paper:3.0.0-rc.0")
     compileOnly("net.thenextlvl:vault-api:1.7.1")
     compileOnly("net.thenextlvl:worlds:4.6.1")
 
@@ -118,6 +119,15 @@ paper {
         register("holograms.command.line.edit.teleport-duration") { children = lineEdit }
         register("holograms.command.line.edit.transformation") { children = lineEdit }
         register("holograms.command.line.edit.view-range") { children = lineEdit }
+
+        val pages = listOf("holograms.command.pages")
+        register("holograms.command.pages") { children = command }
+        register("holograms.command.pages.add") { children = pages }
+        register("holograms.command.pages.insert") { children = pages }
+        register("holograms.command.pages.list") { children = pages }
+        register("holograms.command.pages.move") { children = pages }
+        register("holograms.command.pages.remove") { children = pages }
+        register("holograms.command.pages.show") { children = pages }
 
         val page = listOf("holograms.command.page")
         register("holograms.command.page") { children = command }

@@ -15,6 +15,8 @@ import net.thenextlvl.hologram.plugin.HologramPlugin;
 import net.thenextlvl.hologram.plugin.commands.brigadier.SimpleCommand;
 import org.jspecify.annotations.NullMarked;
 
+import static net.thenextlvl.hologram.plugin.commands.HologramCommand.shownPage;
+
 @NullMarked
 public final class HologramPageSettingsIntervalCommand extends SimpleCommand {
     private HologramPageSettingsIntervalCommand(final HologramPlugin plugin) {
@@ -32,7 +34,7 @@ public final class HologramPageSettingsIntervalCommand extends SimpleCommand {
         final var hologram = context.getArgument("hologram", Hologram.class);
         final var lineIndex = context.getArgument("line", int.class) - 1;
         final var interval = Tick.of(context.getArgument("interval", int.class));
-        final var line = hologram.getLine(lineIndex, PagedHologramLine.class).orElse(null);
+        final var line = shownPage(context, hologram).getLine(lineIndex, PagedHologramLine.class).orElse(null);
 
         if (line == null) {
             plugin.bundle().sendMessage(context.getSource().getSender(), "hologram.type.paged",

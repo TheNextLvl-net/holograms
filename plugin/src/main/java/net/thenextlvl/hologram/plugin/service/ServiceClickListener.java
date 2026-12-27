@@ -3,7 +3,7 @@ package net.thenextlvl.hologram.plugin.service;
 import net.thenextlvl.hologram.event.PlayerHologramInteractEvent;
 import net.thenextlvl.hologram.plugin.models.PaperHologram;
 import net.thenextlvl.service.hologram.action.ClickHandlers;
-import net.thenextlvl.service.hologram.action.ClickType;
+import net.thenextlvl.service.action.ClickType;
 import net.thenextlvl.service.hologram.action.HologramClick;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;

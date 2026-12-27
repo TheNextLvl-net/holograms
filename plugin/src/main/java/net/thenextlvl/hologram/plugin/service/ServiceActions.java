@@ -8,8 +8,8 @@ import net.thenextlvl.hologram.action.ActionTypes;
 import net.thenextlvl.hologram.action.PageChange;
 import net.thenextlvl.hologram.line.HologramLine;
 import net.thenextlvl.hologram.line.PagedHologramLine;
-import net.thenextlvl.service.hologram.action.ClickAction;
-import net.thenextlvl.service.hologram.action.ClickType;
+import net.thenextlvl.service.action.ClickAction;
+import net.thenextlvl.service.action.ClickType;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 

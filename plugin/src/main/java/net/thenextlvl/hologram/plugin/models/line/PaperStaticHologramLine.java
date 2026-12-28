@@ -174,7 +174,7 @@ public abstract class PaperStaticHologramLine<E extends Entity> extends PaperHol
     public CompletableFuture<@Nullable Interaction> spawnInteraction(final Player player, final E entity) {
         final var existingInteraction = interactions.get(player.getUniqueId());
         final var location = entity.getLocation().subtract(0, getOffsetBefore(player), 0);
-        if (hasActions() || getParentLine().map(HologramLine::hasActions).orElse(false)) {
+        if (isClickable()) {
             if (existingInteraction != null) return existingInteraction.teleportAsync(location).thenApply(ignored -> {
                 this.preSpawnInteraction(existingInteraction, player, entity);
                 return existingInteraction;
@@ -190,6 +190,10 @@ public abstract class PaperStaticHologramLine<E extends Entity> extends PaperHol
         } else {
             return CompletableFuture.completedFuture(null);
         }
+    }
+
+    private boolean isClickable() {
+        return getHologram().isClickable() || hasActions() || getParentLine().map(HologramLine::hasActions).orElse(false);
     }
 
     protected Location mutateSpawnLocation(final Location location) {
@@ -261,7 +265,7 @@ public abstract class PaperStaticHologramLine<E extends Entity> extends PaperHol
 
     private CompletableFuture<@Nullable Void> adoptInteraction(final PaperStaticHologramLine<?> oldPage, final Player player) {
         final var interaction = oldPage.interactions.remove(player.getUniqueId());
-        if (interaction != null && !hasActions() && !getParentLine().map(HologramLine::hasActions).orElse(false))
+        if (interaction != null && !isClickable())
             return getHologram().getPlugin().supply(interaction, interaction::remove);
         if (interaction != null) interactions.put(player.getUniqueId(), interaction);
         return CompletableFuture.completedFuture(null);

@@ -18,6 +18,8 @@ import net.thenextlvl.hologram.plugin.HologramPlugin;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+import static net.thenextlvl.hologram.plugin.commands.HologramCommand.shownPage;
+
 @NullMarked
 public sealed interface LineTargetResolver permits LineTargetResolver.Line, LineTargetResolver.Page {
     Builder LINE = Line::new;
@@ -34,7 +36,7 @@ public sealed interface LineTargetResolver permits LineTargetResolver.Line, Line
         public <T extends HologramLine> int resolve(final Resolved<T> handler, final LineType<T> lineType) {
             final var hologram = context.getArgument("hologram", Hologram.class);
             final var lineIndex = context.getArgument("line", int.class) - 1;
-            final var line = hologram.getLine(lineIndex).orElse(null);
+            final var line = shownPage(context, hologram).getLine(lineIndex).orElse(null);
 
             if (line == null) {
                 plugin.bundle().sendMessage(context.getSource().getSender(), "hologram.line.invalid");
@@ -60,7 +62,7 @@ public sealed interface LineTargetResolver permits LineTargetResolver.Line, Line
             final var pageIndex = context.getArgument("page", int.class) - 1;
 
             final var sender = context.getSource().getSender();
-            final var line = hologram.getLine(lineIndex).orElse(null);
+            final var line = shownPage(context, hologram).getLine(lineIndex).orElse(null);
 
             if (line == null) {
                 plugin.bundle().sendMessage(sender, "hologram.line.invalid");

@@ -53,27 +53,26 @@ public final class PaperTextHologramLine extends PaperDisplayHologramLine<TextDi
         final var translated = plugin.translations().translate(audience, text, 0);
         final var player = audience instanceof Player ? (Player) audience : null;
 
-        final var papiFormatter = player != null ? plugin.papiFormatter : null;
-        final var formatted = papiFormatter != null ? papiFormatter.format(player, translated) : translated;
-
         final var builder = TagResolver.builder();
 
         builder.resolver(StandardTags.defaults());
         builder.resolver(ImageTagResolver.INSTANCE);
 
-        final var miniFormatter = plugin.miniFormatter;
+        final var servicePlaceholders = plugin.servicePlaceholders;
+        final var miniFormatter = servicePlaceholders == null ? plugin.miniFormatter : null;
         if (miniFormatter != null) builder.resolver(miniFormatter.tagResolver());
 
         final var online = hologram.getPlugin().getServer().getOnlinePlayers().size();
         builder.tag("hologram", Tag.preProcessParsed(hologram.getName()));
-        builder.tag("lines", Tag.inserting(Component.text(hologram.getLineCount())));
         if (player != null) builder.tag("player", Tag.preProcessParsed(player.getName()));
         builder.tag("players", Tag.inserting(Component.text(online)));
 
         final var parentLine = line instanceof final StaticHologramLine staticLine
                 ? staticLine.getParentLine() : Optional.<PagedHologramLine>empty();
+        final var hologramPage = hologram.getPageOf(parentLine.<HologramLine>map(parent -> parent).orElse(line));
+        builder.tag("lines", Tag.inserting(Component.text(hologramPage.getLineCount())));
         parentLine.ifPresentOrElse(parent -> {
-            builder.tag("line", Tag.inserting(Component.text(hologram.getLineIndex(parent) + 1)));
+            builder.tag("line", Tag.inserting(Component.text(hologramPage.getLineIndex(parent) + 1)));
             final var pageCount = parent.getPages()
                     .filter(page -> player == null || page.canSee(player))
                     .count();
@@ -83,8 +82,16 @@ public final class PaperTextHologramLine extends PaperDisplayHologramLine<TextDi
                     .count();
             builder.tag("page", Tag.inserting(Component.text(visiblePageIndex + 1)));
             builder.tag("pages", Tag.inserting(Component.text(pageCount)));
-        }, () -> builder.tag("line", Tag.inserting(Component.text(hologram.getLineIndex(line) + 1))));
+        }, () -> {
+            builder.tag("line", Tag.inserting(Component.text(hologramPage.getLineIndex(line) + 1)));
+            builder.tag("page", Tag.inserting(Component.text(hologramPage.getIndex() + 1)));
+            builder.tag("pages", Tag.inserting(Component.text(hologram.getPageCount())));
+        });
 
+        if (servicePlaceholders != null) return servicePlaceholders.parse(translated, player, builder.build());
+
+        final var papiFormatter = player != null ? plugin.papiFormatter : null;
+        final var formatted = papiFormatter != null ? papiFormatter.format(player, translated) : translated;
         return MiniMessage.miniMessage().deserialize(formatted, audience, builder.build());
     }
 

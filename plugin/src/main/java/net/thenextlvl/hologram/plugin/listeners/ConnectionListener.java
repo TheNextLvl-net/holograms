@@ -1,6 +1,7 @@
 package net.thenextlvl.hologram.plugin.listeners;
 
 import net.thenextlvl.hologram.plugin.HologramPlugin;
+import net.thenextlvl.hologram.plugin.models.PaperHologram;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -19,5 +20,6 @@ public class ConnectionListener implements Listener {
     public void onPlayerQuit(final PlayerQuitEvent event) {
         plugin.hologramProvider().getHolograms(event.getPlayer())
                 .forEach(hologram -> hologram.despawn(event.getPlayer()));
+        plugin.hologramProvider().forEachHologram(hologram -> ((PaperHologram) hologram).forgetPage(event.getPlayer()));
     }
 }

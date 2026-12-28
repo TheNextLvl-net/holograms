@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 @NullMarked
@@ -30,10 +31,10 @@ public final class VaultEconomyProvider implements EconomyProvider {
     }
 
     @Override
-    public boolean withdraw(final Player player, @Nullable final String currency, final double amount) {
-        return getEconomy().map(economy -> {
+    public CompletableFuture<Boolean> withdraw(final Player player, @Nullable final String currency, final double amount) {
+        return CompletableFuture.completedFuture(getEconomy().map(economy -> {
             return economy.withdrawPlayer(player, amount).transactionSuccess();
-        }).orElse(false);
+        }).orElse(false));
     }
 
     @Override

@@ -5,12 +5,12 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
-import net.thenextlvl.hologram.Hologram;
+import net.thenextlvl.hologram.HologramLines;
 import net.thenextlvl.hologram.line.PagedHologramLine;
 import net.thenextlvl.hologram.plugin.HologramPlugin;
 import net.thenextlvl.hologram.plugin.commands.edit.EditCommand;
-import net.thenextlvl.hologram.plugin.commands.edit.LineTargetResolver;
 import net.thenextlvl.hologram.plugin.commands.edit.LineTargetResolver.LineType;
+import net.thenextlvl.hologram.plugin.commands.edit.LineTargetResolver;
 import net.thenextlvl.hologram.plugin.commands.suggestions.tags.TagSuggestionProvider;
 import org.jspecify.annotations.NullMarked;
 
@@ -31,6 +31,6 @@ final class EditSetTextCommand extends EditCommand {
         return EditSetCommand.setLine(resolver, LineType.TEXT, (line) -> {
             final String text = context.getArgument("text", String.class);
             line.setUnparsedText(text);
-        }, Hologram::setTextLine, PagedHologramLine::setTextPage);
+        }, HologramLines::setTextLine, PagedHologramLine::setTextPage);
     }
 }

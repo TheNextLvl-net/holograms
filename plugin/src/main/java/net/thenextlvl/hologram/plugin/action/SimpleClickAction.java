@@ -153,10 +153,21 @@ final class SimpleClickAction<T> implements ClickAction<T> {
         if (isOnCooldown(player)) return false;
         if (!getPermission().map(player::hasPermission).orElse(true)) return false;
         if (chance < 100 && ThreadLocalRandom.current().nextInt(100) > chance) return false;
-        if (cost > 0 && !plugin.economyProvider.withdraw(player, currency, cost)) return false;
-        actionType.action().invoke(line, player, input);
         if (cooldown.isPositive()) cooldowns.put(player.getUniqueId(), System.currentTimeMillis());
+        if (cost > 0) invokePaid(line, player);
+        else actionType.action().invoke(line, player, input);
         return true;
+    }
+
+    private void invokePaid(final HologramLine line, final Player player) {
+        plugin.economyProvider.withdraw(player, currency, cost).whenComplete((paid, error) -> {
+            if (error == null && paid) {
+                plugin.supply(player, () -> actionType.action().invoke(line, player, input));
+                return;
+            }
+            resetCooldown(player);
+            if (error != null) plugin.getComponentLogger().warn("Failed to charge {} for a click action", player.getName(), error);
+        });
     }
 
     @Override

@@ -15,6 +15,7 @@ import org.jspecify.annotations.NullMarked;
 
 import static net.thenextlvl.hologram.plugin.commands.HologramCommand.hologramArgument;
 import static net.thenextlvl.hologram.plugin.commands.HologramCommand.permissionArgument;
+import static net.thenextlvl.hologram.plugin.commands.HologramCommand.shownPage;
 
 @NullMarked
 final class HologramLineViewPermissionCommand extends SimpleCommand {
@@ -36,7 +37,7 @@ final class HologramLineViewPermissionCommand extends SimpleCommand {
     private int set(final CommandContext<CommandSourceStack> context) {
         final var hologram = context.getArgument("hologram", Hologram.class);
         final var lineIndex = context.getArgument("line", int.class);
-        final var hologramLine = hologram.getLine(lineIndex - 1).orElse(null);
+        final var hologramLine = shownPage(context, hologram).getLine(lineIndex - 1).orElse(null);
         if (hologramLine == null) {
             plugin.bundle().sendMessage(context.getSource().getSender(), "hologram.line.invalid");
             return 0;
@@ -58,7 +59,7 @@ final class HologramLineViewPermissionCommand extends SimpleCommand {
     public int run(final CommandContext<CommandSourceStack> context) {
         final var hologram = context.getArgument("hologram", Hologram.class);
         final var lineIndex = context.getArgument("line", int.class);
-        final var hologramLine = hologram.getLine(lineIndex - 1).orElse(null);
+        final var hologramLine = shownPage(context, hologram).getLine(lineIndex - 1).orElse(null);
         if (hologramLine == null) {
             plugin.bundle().sendMessage(context.getSource().getSender(), "hologram.line.invalid");
             return 0;

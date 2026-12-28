@@ -7,6 +7,7 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.papermc.paper.command.brigadier.argument.CustomArgumentType;
 import net.thenextlvl.hologram.Hologram;
+import net.thenextlvl.hologram.HologramPage;
 import net.thenextlvl.hologram.line.LineType;
 import net.thenextlvl.hologram.plugin.HologramPlugin;
 import org.jspecify.annotations.NullMarked;
@@ -32,7 +33,7 @@ public final class HologramArgumentType implements CustomArgumentType.Converted<
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(final CommandContext<S> context, final SuggestionsBuilder builder) {
         plugin.hologramProvider().getHolograms()
-                .filter(name -> !pagedOnly || name.getLines().anyMatch(line -> line.getType() == LineType.PAGED))
+                .filter(hologram -> !pagedOnly || hologram.getPages().stream().flatMap(HologramPage::getLines).anyMatch(line -> line.getType() == LineType.PAGED))
                 .map(Hologram::getName)
                 .map(StringArgumentType::escapeIfRequired)
                 .filter(name -> name.toLowerCase().contains(builder.getRemainingLowerCase()))

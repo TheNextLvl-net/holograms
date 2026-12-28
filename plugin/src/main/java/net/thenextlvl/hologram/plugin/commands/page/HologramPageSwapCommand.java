@@ -16,6 +16,7 @@ import net.thenextlvl.hologram.plugin.commands.suggestions.PageSuggestionProvide
 import org.jspecify.annotations.NullMarked;
 
 import static net.thenextlvl.hologram.plugin.commands.HologramCommand.hologramArgument;
+import static net.thenextlvl.hologram.plugin.commands.HologramCommand.shownPage;
 
 @NullMarked
 public final class HologramPageSwapCommand extends SimpleCommand {
@@ -43,7 +44,7 @@ public final class HologramPageSwapCommand extends SimpleCommand {
         final var first = context.getArgument("first", int.class);
         final var second = context.getArgument("second", int.class);
 
-        final var line = hologram.getLine(lineIndex).orElse(null);
+        final var line = shownPage(context, hologram).getLine(lineIndex).orElse(null);
         if (line == null) {
             plugin.bundle().sendMessage(sender, "hologram.line.invalid");
             return 0;

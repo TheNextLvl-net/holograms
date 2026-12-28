@@ -6,13 +6,13 @@ import com.mojang.brigadier.context.CommandContext;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
-import net.thenextlvl.hologram.Hologram;
+import net.thenextlvl.hologram.HologramLines;
 import net.thenextlvl.hologram.line.PagedHologramLine;
 import net.thenextlvl.hologram.plugin.HologramPlugin;
 import net.thenextlvl.hologram.plugin.commands.CommandItems;
 import net.thenextlvl.hologram.plugin.commands.edit.EditCommand;
-import net.thenextlvl.hologram.plugin.commands.edit.LineTargetResolver;
 import net.thenextlvl.hologram.plugin.commands.edit.LineTargetResolver.LineType;
+import net.thenextlvl.hologram.plugin.commands.edit.LineTargetResolver;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.NullMarked;
 
@@ -36,6 +36,6 @@ final class EditSetItemCommand extends EditCommand {
             final ItemStack item = tryGetArgument(context, "item", ItemStack.class)
                     .orElseGet(() -> CommandItems.getHeldItem(context));
             line.setItemStack(item);
-        }, Hologram::setItemLine, PagedHologramLine::setItemPage);
+        }, HologramLines::setItemLine, PagedHologramLine::setItemPage);
     }
 }

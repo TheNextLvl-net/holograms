@@ -17,6 +17,8 @@ import org.jspecify.annotations.NullMarked;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static net.thenextlvl.hologram.plugin.commands.HologramCommand.shownPage;
+
 @NullMarked
 final class ActionListCommand extends SimpleCommand {
     private final ActionTargetResolver.Builder resolverBuilder;
@@ -49,7 +51,7 @@ final class ActionListCommand extends SimpleCommand {
             return listAllLines(context, hologram);
         } else {
             final var lineNumber = context.getArgument("line", int.class);
-            final var line = hologram.getLine(lineNumber - 1).orElse(null);
+            final var line = shownPage(context, hologram).getLine(lineNumber - 1).orElse(null);
             if (line == null) {
                 plugin.bundle().sendMessage(sender, "hologram.line.invalid");
                 return 0;
@@ -65,11 +67,11 @@ final class ActionListCommand extends SimpleCommand {
     private int listAllLines(final CommandContext<CommandSourceStack> context, final Hologram hologram) {
         final var sender = context.getSource().getSender();
         final var count = new AtomicInteger();
-        hologram.forEach(line -> {
+        shownPage(context, hologram).forEach(line -> {
             if (!line.hasActions()) return;
             plugin.bundle().sendMessage(sender, "hologram.action.list.header",
                     Placeholder.parsed("hologram", hologram.getName()),
-                    Formatter.number("line", hologram.getLineIndex(line) + 1));
+                    Formatter.number("line", shownPage(context, hologram).getLineIndex(line) + 1));
             line.forEachAction((name, action) -> {
                 plugin.bundle().sendMessage(sender, "hologram.action.list",
                         Placeholder.parsed("action", name),

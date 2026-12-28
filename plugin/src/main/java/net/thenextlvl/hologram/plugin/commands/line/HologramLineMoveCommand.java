@@ -13,6 +13,7 @@ import net.thenextlvl.hologram.plugin.commands.suggestions.LineSuggestionProvide
 import org.jspecify.annotations.NullMarked;
 
 import static net.thenextlvl.hologram.plugin.commands.HologramCommand.hologramArgument;
+import static net.thenextlvl.hologram.plugin.commands.HologramCommand.shownPage;
 
 @NullMarked
 final class HologramLineMoveCommand extends SimpleCommand {
@@ -35,7 +36,7 @@ final class HologramLineMoveCommand extends SimpleCommand {
         final var hologram = context.getArgument("hologram", Hologram.class);
         final var from = context.getArgument("from", int.class);
         final var to = context.getArgument("to", int.class);
-        final var success = hologram.moveLine(from - 1, to - 1);
+        final var success = shownPage(context, hologram).moveLine(from - 1, to - 1);
         final var message = success ? "hologram.line.move" : "hologram.line.move.failed";
         plugin.bundle().sendMessage(context.getSource().getSender(), message,
                 Placeholder.unparsed("hologram", hologram.getName()),

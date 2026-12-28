@@ -13,13 +13,15 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.concurrent.CompletableFuture;
 
+import static net.thenextlvl.hologram.plugin.commands.HologramCommand.shownPage;
+
 @NullMarked
 public final class HologramActionSuggestionProvider implements SuggestionProvider<CommandSourceStack> {
     @Override
     public CompletableFuture<Suggestions> getSuggestions(final CommandContext<CommandSourceStack> context, final SuggestionsBuilder builder) {
         final var hologram = context.getLastChild().getArgument("hologram", Hologram.class);
         final var lineIndex = context.getLastChild().getArgument("line", int.class) - 1;
-        final var line = hologram.getLine(lineIndex).orElse(null);
+        final var line = shownPage(context, hologram).getLine(lineIndex).orElse(null);
         if (line == null) return builder.buildFuture();
 
         final var pageIndex = tryGetArgument(context, "page");

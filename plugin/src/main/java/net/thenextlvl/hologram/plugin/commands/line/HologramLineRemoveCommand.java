@@ -14,6 +14,7 @@ import net.thenextlvl.hologram.plugin.commands.suggestions.LineSuggestionProvide
 import org.jspecify.annotations.NullMarked;
 
 import static net.thenextlvl.hologram.plugin.commands.HologramCommand.hologramArgument;
+import static net.thenextlvl.hologram.plugin.commands.HologramCommand.shownPage;
 
 @NullMarked
 final class HologramLineRemoveCommand extends SimpleCommand {
@@ -33,7 +34,7 @@ final class HologramLineRemoveCommand extends SimpleCommand {
     public int run(final CommandContext<CommandSourceStack> context) {
         final var hologram = context.getArgument("hologram", Hologram.class);
         final var line = context.getArgument("line", int.class);
-        final var success = hologram.removeLine(line - 1);
+        final var success = shownPage(context, hologram).removeLine(line - 1);
         final var message = success ? "hologram.line.remove" : "hologram.line.invalid";
         plugin.bundle().sendMessage(context.getSource().getSender(), message,
                 Placeholder.unparsed("hologram", hologram.getName()),

@@ -16,7 +16,7 @@ Create, customize, and manage holograms entirely in-game.
 **Edit In-Game** – Create and tweak holograms directly in-game, no config files needed  
 **Customizable Appearance** – Adjust text color, formatting, size, and position with simple commands  
 **Multi-Line Support** – Show multiple lines in a single hologram  
-**Pagination** – Organize hologram content across multiple pages  
+**Pagination** – Give a hologram several pages, or let single lines cycle through their own  
 **Interactive Holograms** – Add click actions or triggers to make holograms respond to players  
 **Placeholders** – Pull in live data with PlaceholderAPI and MiniPlaceholders  
 **Images** – Render images directly in-game  

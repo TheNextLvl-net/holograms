@@ -22,6 +22,8 @@ import org.jspecify.annotations.NullMarked;
 
 import java.util.concurrent.CompletableFuture;
 
+import static net.thenextlvl.hologram.plugin.commands.HologramCommand.shownPage;
+
 @NullMarked
 public final class LineSuggestionProvider implements SuggestionProvider<CommandSourceStack> {
     public static final LineSuggestionProvider ANY_LINE = new LineSuggestionProvider(false, "hologram");
@@ -38,10 +40,10 @@ public final class LineSuggestionProvider implements SuggestionProvider<CommandS
     @Override
     public CompletableFuture<Suggestions> getSuggestions(final CommandContext<CommandSourceStack> context, final SuggestionsBuilder builder) {
         final var hologram = context.getLastChild().getArgument(argument, Hologram.class);
-        for (var index = 1; index <= hologram.getLineCount(); index++) {
+        for (var index = 1; index <= shownPage(context, hologram).getLineCount(); index++) {
             final var line = String.valueOf(index);
             if (!line.contains(builder.getRemaining())) continue;
-            final var hologramLine = hologram.getLine(index - 1).orElse(null);
+            final var hologramLine = shownPage(context, hologram).getLine(index - 1).orElse(null);
             if (hologramLine == null || (pagedOnly && hologramLine.getType() != LineType.PAGED)) continue;
             builder.suggest(line, getTooltip(hologramLine));
         }

@@ -3,8 +3,8 @@ package net.thenextlvl.hologram.plugin.models;
 import com.google.common.base.Preconditions;
 import io.papermc.paper.math.Position;
 import net.thenextlvl.hologram.Hologram;
-import net.thenextlvl.hologram.event.HologramLineAddEvent;
-import net.thenextlvl.hologram.event.HologramLineRemoveEvent;
+import net.thenextlvl.hologram.HologramPage;
+import net.thenextlvl.hologram.event.HologramPageTurnEvent;
 import net.thenextlvl.hologram.event.HologramTeleportEvent;
 import net.thenextlvl.hologram.event.HologramViewerAddEvent;
 import net.thenextlvl.hologram.event.HologramViewerRemoveEvent;
@@ -16,10 +16,7 @@ import net.thenextlvl.hologram.line.LineType;
 import net.thenextlvl.hologram.line.PagedHologramLine;
 import net.thenextlvl.hologram.line.TextHologramLine;
 import net.thenextlvl.hologram.plugin.HologramPlugin;
-import net.thenextlvl.hologram.plugin.models.line.PaperBlockHologramLine;
-import net.thenextlvl.hologram.plugin.models.line.PaperEntityHologramLine;
 import net.thenextlvl.hologram.plugin.models.line.PaperHologramLine;
-import net.thenextlvl.hologram.plugin.models.line.PaperItemHologramLine;
 import net.thenextlvl.hologram.plugin.models.line.PaperPagedHologramLine;
 import net.thenextlvl.hologram.plugin.models.line.PaperTextHologramLine;
 import net.thenextlvl.nbt.NBTOutputStream;
@@ -43,9 +40,11 @@ import org.jspecify.annotations.Nullable;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -55,7 +54,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListSet;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
-import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
@@ -63,9 +61,10 @@ import static net.thenextlvl.hologram.plugin.HologramPlugin.ISSUES;
 
 @NullMarked
 public class PaperHologram implements Hologram, TagSerializable<CompoundTag> {
-    private final List<HologramLine> lines = new CopyOnWriteArrayList<>();
+    private volatile List<PaperHologramPage> pages = new CopyOnWriteArrayList<>(List.of(new PaperHologramPage(this)));
     private final Set<UUID> viewers = new ConcurrentSkipListSet<>();
-    private final Set<UUID> spawned = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, PaperHologramPage> currentPages = new ConcurrentHashMap<>();
+    private final Map<UUID, PaperHologramPage> spawned = new ConcurrentHashMap<>();
 
     private final HologramPlugin plugin;
 
@@ -79,6 +78,7 @@ public class PaperHologram implements Hologram, TagSerializable<CompoundTag> {
 
     private volatile boolean persistent = true;
     private volatile boolean visibleByDefault = true;
+    private volatile boolean clickable;
 
     public PaperHologram(final HologramPlugin plugin, final String name, final Location location) {
         Preconditions.checkArgument(location.getWorld() != null, "World cannot be null");
@@ -101,7 +101,7 @@ public class PaperHologram implements Hologram, TagSerializable<CompoundTag> {
     }
 
     public Stream<? extends Entity> getEntities(final Player player) {
-        return lines.stream()
+        return getAllLines()
                 .map(hologramLine -> hologramLine.getEntity(player).orElse(null))
                 .filter(Objects::nonNull);
     }
@@ -182,9 +182,8 @@ public class PaperHologram implements Hologram, TagSerializable<CompoundTag> {
         final var destination = event.getTo();
         final var success = setLocation(destination);
         if (!success) return CompletableFuture.completedFuture(false);
-        return CompletableFuture.allOf(lines.stream()
-                .map(PaperHologramLine.class::cast)
-                .map(line -> line.teleportRelative(previous, destination))
+        return CompletableFuture.allOf(pages.stream()
+                .map(page -> page.teleportRelative(previous, destination))
                 .toArray(CompletableFuture[]::new)
         ).thenApply(v -> true);
     }
@@ -204,205 +203,268 @@ public class PaperHologram implements Hologram, TagSerializable<CompoundTag> {
     }
 
     @Override
+    public @Unmodifiable List<HologramPage> getPages() {
+        return List.copyOf(pages);
+    }
+
+    @Override
+    public Optional<HologramPage> getPage(final int index) {
+        if (index < 0 || index >= pages.size()) return Optional.empty();
+        return Optional.of(pages.get(index));
+    }
+
+    @Override
+    public int getPageCount() {
+        return pages.size();
+    }
+
+    @Override
+    public HologramPage addPage() {
+        return addPage(pages.size());
+    }
+
+    @Override
+    public HologramPage addPage(final int index) throws IndexOutOfBoundsException {
+        final var page = new PaperHologramPage(this);
+        pages.add(index, page);
+        updateHologram();
+        return page;
+    }
+
+    @Override
+    public boolean removePage(final int index) {
+        if (index < 0 || index >= pages.size() || pages.size() == 1) return false;
+        final var removed = pages.remove(index);
+        currentPages.values().removeIf(removed::equals);
+        updateHologram();
+        removed.despawn();
+        return true;
+    }
+
+    @Override
+    public boolean movePage(final int from, final int to) {
+        if (from == to) return false;
+        if (from < 0 || from >= pages.size()) return false;
+        if (to < 0 || to >= pages.size()) return false;
+        final var reordered = new ArrayList<>(pages);
+        reordered.add(to, reordered.remove(from));
+        pages = new CopyOnWriteArrayList<>(reordered);
+        updateHologram();
+        return true;
+    }
+
+    @Override
+    public PaperHologramPage getCurrentPage(final Player player) {
+        final var page = currentPages.get(player.getUniqueId());
+        return page != null ? page : pages.getFirst();
+    }
+
+    @Override
+    public CompletableFuture<Boolean> setPage(final Player player, final int index) throws IndexOutOfBoundsException {
+        final var page = pages.get(index);
+        final var previous = getCurrentPage(player);
+        if (previous == page || !player.isConnected()) return CompletableFuture.completedFuture(false);
+        if (!new HologramPageTurnEvent(this, player, previous, page).callEvent())
+            return CompletableFuture.completedFuture(false);
+        currentPages.put(player.getUniqueId(), page);
+        if (!isTrackedBy(player) && !isNear(player)) return CompletableFuture.completedFuture(true);
+        return updateHologram(player).thenApply(ignored -> true);
+    }
+
+    @Override
+    public CompletableFuture<Boolean> cyclePage(final Player player, final int amount) {
+        return setPage(player, Math.floorMod(getCurrentPage(player).getIndex() + amount, pages.size()));
+    }
+
+    /**
+     * Checks whether lines without actions can be clicked too.
+     */
+    public boolean isClickable() {
+        return clickable;
+    }
+
+    /**
+     * Sets whether lines without actions can be clicked too, for plugins that listen to clicks. This is not saved.
+     */
+    public void setClickable(final boolean clickable) {
+        if (this.clickable == clickable) return;
+        this.clickable = clickable;
+        updateHologram();
+    }
+
+    private boolean isNear(final Player player) {
+        return player.getWorld().equals(getWorld()) && player.isChunkSent(Chunk.getChunkKey(location));
+    }
+
+    /**
+     * Shows the first page the next time the player sees the hologram.
+     */
+    public void forgetPage(final Player player) {
+        currentPages.remove(player.getUniqueId());
+    }
+
+    /**
+     * Returns the lines of all pages.
+     */
+    public Stream<HologramLine> getAllLines() {
+        return pages.stream().flatMap(PaperHologramPage::getLines);
+    }
+
+    /**
+     * Returns the page that has the line, or the first one if none does.
+     */
+    public HologramPage getPageOf(final HologramLine line) {
+        return pages.stream().filter(page -> page.hasLine(line)).findFirst().orElseGet(pages::getFirst);
+    }
+
+    @Override
     public Stream<HologramLine> getLines() {
-        return lines.stream();
+        return pages.getFirst().getLines();
     }
 
     @Override
     public int getLineCount() {
-        return lines.size();
+        return pages.getFirst().getLineCount();
     }
 
     @Override
     public Optional<HologramLine> getLine(final int index) {
-        if (index < 0 || index >= lines.size()) return Optional.empty();
-        return Optional.of(lines.get(index));
+        return pages.getFirst().getLine(index);
     }
 
     @Override
     public <T extends HologramLine> Optional<T> getLine(final int index, final Class<T> type) {
-        return getLine(index).filter(type::isInstance).map(type::cast);
+        return pages.getFirst().getLine(index, type);
     }
 
     @Override
     public int getLineIndex(final HologramLine line) {
-        return lines.indexOf(line);
+        return pages.getFirst().getLineIndex(line);
     }
 
     @Override
     public boolean removeLine(final HologramLine line) {
-        final var removed = lines.remove(line);
-        if (removed) {
-            new HologramLineRemoveEvent(this, line).callEvent();
-            despawnLine(line);
-        }
-        updateHologram();
-        return removed;
+        return pages.getFirst().removeLine(line);
     }
 
     @Override
     public boolean removeLine(final int index) {
-        if (index < 0 || index >= lines.size()) return false;
-        final var removed = lines.remove(index);
-        new HologramLineRemoveEvent(this, removed).callEvent();
-        despawnLine(removed);
-        updateHologram();
-        return true;
+        return pages.getFirst().removeLine(index);
     }
 
     @Override
     public boolean removeLines(final Collection<HologramLine> lines) {
-        final var removed = lines.stream().map(this::removeLine).reduce(false, Boolean::logicalOr);
-        if (removed) updateHologram();
-        return removed;
+        return pages.getFirst().removeLines(lines);
     }
 
     @Override
     public boolean clearLines() {
-        if (lines.isEmpty()) return false;
-        lines.forEach(line -> new HologramLineRemoveEvent(this, line).callEvent());
-        despawn().thenRun(lines::clear);
-        return true;
-    }
-
-    private CompletableFuture<Void> despawnLine(final HologramLine line) { // todo: respect the future :)
-        return ((PaperHologramLine) line).despawn();
+        return pages.getFirst().clearLines();
     }
 
     @Override
     public boolean hasLine(final HologramLine line) {
-        return lines.contains(line);
+        return pages.getFirst().hasLine(line);
     }
 
     @Override
     public boolean moveLine(final int line, final int index) {
-        if (line == index) return false;
-        if (line < 0 || line >= lines.size()) return false;
-        if (index < 0 || index >= lines.size()) return false;
-        lines.add(index, lines.remove(line));
-        updateHologram();
-        return true;
+        return pages.getFirst().moveLine(line, index);
     }
 
     @Override
     public boolean swapLines(final int line1, final int line2) {
-        if (line1 == line2) return false;
-        if (line1 < 0 || line1 >= lines.size()) return false;
-        if (line2 < 0 || line2 >= lines.size()) return false;
-        final var hologramLine1 = lines.get(line1);
-        final var hologramLine2 = lines.get(line2);
-        lines.set(line1, hologramLine2);
-        lines.set(line2, hologramLine1);
-        updateHologram();
-        return true;
+        return pages.getFirst().swapLines(line1, line2);
     }
 
     @Override
     public EntityHologramLine addEntityLine(final EntityType entityType) throws IllegalArgumentException {
-        return addEntityLine(lines.size(), entityType);
+        return pages.getFirst().addEntityLine(entityType);
     }
 
     @Override
     public EntityHologramLine addEntityLine(final Class<? extends Entity> entityType) throws IllegalArgumentException {
-        return addEntityLine(lines.size(), entityType);
+        return pages.getFirst().addEntityLine(entityType);
     }
 
     @Override
     public EntityHologramLine addEntityLine(final int index, final EntityType entityType) throws IllegalArgumentException, IndexOutOfBoundsException {
-        return addLine(index, new PaperEntityHologramLine(this, null, entityType));
+        return pages.getFirst().addEntityLine(index, entityType);
     }
 
     @Override
     public EntityHologramLine addEntityLine(final int index, final Class<? extends Entity> entityType) throws IllegalArgumentException, IndexOutOfBoundsException {
-        return addEntityLine(index, HologramPlugin.getEntityType(entityType));
+        return pages.getFirst().addEntityLine(index, entityType);
     }
 
     @Override
     public BlockHologramLine addBlockLine() {
-        return addBlockLine(lines.size());
+        return pages.getFirst().addBlockLine();
     }
 
     @Override
     public BlockHologramLine addBlockLine(final int index) throws IndexOutOfBoundsException {
-        return addLine(index, new PaperBlockHologramLine(this, null));
+        return pages.getFirst().addBlockLine(index);
     }
 
     @Override
     public ItemHologramLine addItemLine() {
-        return addItemLine(lines.size());
+        return pages.getFirst().addItemLine();
     }
 
     @Override
     public ItemHologramLine addItemLine(final int index) throws IndexOutOfBoundsException {
-        return addLine(index, new PaperItemHologramLine(this, null));
+        return pages.getFirst().addItemLine(index);
     }
 
     @Override
     public TextHologramLine addTextLine() {
-        return addTextLine(lines.size());
+        return pages.getFirst().addTextLine();
     }
 
     @Override
     public TextHologramLine addTextLine(final int index) throws IndexOutOfBoundsException {
-        return addLine(index, new PaperTextHologramLine(this, null));
+        return pages.getFirst().addTextLine(index);
     }
 
     @Override
     public PagedHologramLine addPagedLine() {
-        return addPagedLine(lines.size());
+        return pages.getFirst().addPagedLine();
     }
 
     @Override
     public PagedHologramLine addPagedLine(final int index) throws IndexOutOfBoundsException {
-        return addLine(index, new PaperPagedHologramLine(this));
-    }
-
-    private <T extends HologramLine> T addLine(final int index, final T hologramLine) throws IndexOutOfBoundsException {
-        if (index < 0 || index > lines.size())
-            throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + lines.size());
-        lines.add(index, hologramLine);
-        new HologramLineAddEvent(this, hologramLine).callEvent();
-        updateHologram();
-        return hologramLine;
+        return pages.getFirst().addPagedLine(index);
     }
 
     @Override
     public EntityHologramLine setEntityLine(final int index, final EntityType entityType) throws IllegalArgumentException, IndexOutOfBoundsException {
-        return setLine(index, () -> new PaperEntityHologramLine(this, null, entityType));
+        return pages.getFirst().setEntityLine(index, entityType);
     }
 
     @Override
     public EntityHologramLine setEntityLine(final int index, final Class<? extends Entity> entityType) throws IllegalArgumentException, IndexOutOfBoundsException {
-        return setEntityLine(index, HologramPlugin.getEntityType(entityType));
+        return pages.getFirst().setEntityLine(index, entityType);
     }
 
     @Override
     public BlockHologramLine setBlockLine(final int index) throws IndexOutOfBoundsException {
-        return setLine(index, () -> new PaperBlockHologramLine(this, null));
+        return pages.getFirst().setBlockLine(index);
     }
 
     @Override
     public ItemHologramLine setItemLine(final int index) throws IndexOutOfBoundsException {
-        return setLine(index, () -> new PaperItemHologramLine(this, null));
+        return pages.getFirst().setItemLine(index);
     }
 
     @Override
     public TextHologramLine setTextLine(final int index) throws IndexOutOfBoundsException {
-        return setLine(index, () -> new PaperTextHologramLine(this, null));
+        return pages.getFirst().setTextLine(index);
     }
 
     @Override
     public PagedHologramLine setPagedLine(final int index) throws IndexOutOfBoundsException {
-        return setLine(index, () -> new PaperPagedHologramLine(this));
-    }
-
-    private <T extends HologramLine> T setLine(final int index, final Supplier<T> supplier) throws IndexOutOfBoundsException {
-        if (index < 0 || index >= lines.size())
-            throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + lines.size());
-        final var line = supplier.get();
-        despawnLine(lines.set(index, line));
-        updateHologram();
-        return line;
+        return pages.getFirst().setPagedLine(index);
     }
 
     @Override
@@ -420,7 +482,7 @@ public class PaperHologram implements Hologram, TagSerializable<CompoundTag> {
 
     @Override
     public Stream<Player> getTrackedBy() {
-        return spawned.stream()
+        return spawned.keySet().stream()
                 .map(plugin.getServer()::getPlayer)
                 .filter(Objects::nonNull);
     }
@@ -435,7 +497,7 @@ public class PaperHologram implements Hologram, TagSerializable<CompoundTag> {
         final var event = new HologramViewerAddEvent(this, player);
         if (!event.callEvent()) return false;
         if (!viewers.add(player)) return false;
-        if (lines.isEmpty() || isVisibleByDefault()) return true;
+        if (isVisibleByDefault()) return true;
         final var online = plugin.getServer().getPlayer(player);
         if (online != null) spawn(online);
         return true;
@@ -451,7 +513,7 @@ public class PaperHologram implements Hologram, TagSerializable<CompoundTag> {
         final var event = new HologramViewerRemoveEvent(this, player);
         if (!event.callEvent()) return false;
         if (!viewers.remove(player)) return false;
-        if (lines.isEmpty() || isVisibleByDefault()) return true;
+        if (isVisibleByDefault()) return true;
         final var online = plugin.getServer().getPlayer(player);
         if (online != null) despawn(online);
         return true;
@@ -469,7 +531,10 @@ public class PaperHologram implements Hologram, TagSerializable<CompoundTag> {
 
     @Override
     public boolean canSee(final Player player) {
-        if (lines.isEmpty()) return false;
+        return !getCurrentPage(player).isEmpty() && isAllowed(player);
+    }
+
+    private boolean isAllowed(final Player player) {
         if (!player.getWorld().equals(location.getWorld())) return false;
         if (!isVisibleByDefault() && !isViewer(player.getUniqueId())) return false;
         return getViewPermission().map(player::hasPermission).orElse(true);
@@ -551,24 +616,31 @@ public class PaperHologram implements Hologram, TagSerializable<CompoundTag> {
     public CompletableFuture<Boolean> spawn(final Player player, final boolean update) {
         if (!location.isChunkLoaded() || !player.isConnected())
             return CompletableFuture.completedFuture(false);
-        if (!canSee(player) || getLines().noneMatch(line -> line.canSee(player)))
+        final var page = getCurrentPage(player);
+        if (!isAllowed(player) || !page.isEmpty() && !page.isVisible(player))
             return despawn(player);
-        if (!spawned.add(player.getUniqueId()) && !update)
+        final var previous = spawned.put(player.getUniqueId(), page);
+        if (previous == page && !update)
             return CompletableFuture.completedFuture(false);
-        return getPlugin().supply(location, () -> spawnLine(player, lines.size() - 1, 0d))
-                .thenCompose(Function.identity());
+        final var turned = previous != null && previous != page
+                ? previous.despawn(player.getUniqueId())
+                : CompletableFuture.<Void>completedFuture(null);
+        return turned.thenCompose(ignored -> getPlugin().supply(location, () -> {
+            return spawnLine(player, page, page.getLineCount() - 1, 0d);
+        })).thenCompose(Function.identity());
     }
 
-    private CompletableFuture<Boolean> spawnLine(final Player player, final int index, final double offset) {
-        if (index < 0 || !player.isConnected()) return CompletableFuture.completedFuture(false);
-        final var line = (PaperHologramLine) lines.get(index);
+    private CompletableFuture<Boolean> spawnLine(final Player player, final PaperHologramPage page, final int index, final double offset) {
+        if (spawned.get(player.getUniqueId()) != page) return CompletableFuture.completedFuture(false);
+        final var line = (PaperHologramLine) page.getLine(index).orElse(null);
+        if (line == null || !player.isConnected()) return CompletableFuture.completedFuture(false);
         final var currentOffset = offset + line.getOffsetBefore(player);
         return line.spawn(player, currentOffset).thenCompose(entity -> {
             if (index == 0) return CompletableFuture.completedFuture(entity != null);
             final var nextOffset = entity != null
                     ? currentOffset + 0.05 + line.getHeight(player) + line.getOffsetAfter(player)
                     : offset;
-            return spawnLine(player, index - 1, nextOffset);
+            return spawnLine(player, page, index - 1, nextOffset);
         });
     }
 
@@ -582,27 +654,24 @@ public class PaperHologram implements Hologram, TagSerializable<CompoundTag> {
 
     @Override
     public CompletableFuture<Boolean> despawn(final Player player) {
-        if (!spawned.remove(player.getUniqueId())) return CompletableFuture.completedFuture(false);
-        final var futures = lines.stream()
-                .map(PaperHologramLine.class::cast)
-                .map(line -> line.despawn(player.getUniqueId()))
-                .toArray(CompletableFuture[]::new);
-        return CompletableFuture.allOf(futures).thenApply(v -> true);
+        final var page = spawned.remove(player.getUniqueId());
+        if (page == null) return CompletableFuture.completedFuture(false);
+        return page.despawn(player.getUniqueId()).thenApply(ignored -> true);
     }
 
     @Override
     public boolean isTrackedBy(final Player player) {
-        return spawned.contains(player.getUniqueId());
+        return spawned.containsKey(player.getUniqueId());
     }
 
     @Override
     public boolean isPart(final Entity entity) {
-        return lines.stream().anyMatch(line -> line.isPart(entity));
+        return getAllLines().anyMatch(line -> line.isPart(entity));
     }
 
     @Override
     public Iterator<HologramLine> iterator() {
-        return lines.iterator();
+        return pages.getFirst().iterator();
     }
 
     public void updateVisibility() {
@@ -618,13 +687,13 @@ public class PaperHologram implements Hologram, TagSerializable<CompoundTag> {
     }
 
     public void updateText() {
-        lines.forEach(hologramLine -> {
+        getAllLines().forEach(hologramLine -> {
             if (hologramLine instanceof final PaperTextHologramLine line) line.updateText();
         });
     }
 
     public void updateText(final Player player) {
-        lines.forEach(hologramLine -> {
+        getAllLines().forEach(hologramLine -> {
             if (!(hologramLine instanceof final PaperTextHologramLine line)) return;
             line.getEntity(player, TextDisplay.class).ifPresent(textDisplay -> line.updateText(player, textDisplay));
         });
@@ -643,8 +712,13 @@ public class PaperHologram implements Hologram, TagSerializable<CompoundTag> {
         builder.put("visibleByDefault", visibleByDefault);
         getViewPermission().ifPresent(permission -> builder.put("viewPermission", permission));
 
-        final var lines = this.lines.stream().map(nbt::serialize).toList();
+        final var lines = getLines().map(nbt::serialize).toList();
         if (!lines.isEmpty()) builder.put("lines", ListTag.of(lines));
+
+        final var pages = this.pages.stream().skip(1).map(page -> CompoundTag.builder()
+                .put("lines", ListTag.of(CompoundTag.ID, page.getLines().map(nbt::serialize).toList()))
+                .build()).toList();
+        if (!pages.isEmpty()) builder.put("pages", ListTag.of(pages));
 
         return builder.build();
     }
@@ -667,8 +741,15 @@ public class PaperHologram implements Hologram, TagSerializable<CompoundTag> {
         tag.optional("visibleByDefault").map(Tag::getAsBoolean).ifPresent(this::setVisibleByDefault);
 
         tag.optional("lines").map(Tag::<CompoundTag>getAsList).ifPresent(lines -> {
-            lines.stream().map(line -> deserializeLine(nbt, line)).forEach(this.lines::add);
+            pages.getFirst().addLines(lines.stream().map(line -> deserializeLine(nbt, line)));
         });
+        tag.optional("pages").map(Tag::<CompoundTag>getAsList).ifPresent(pages -> pages.forEach(page -> {
+            final var added = new PaperHologramPage(this);
+            page.optional("lines").map(Tag::<CompoundTag>getAsList).ifPresent(lines -> {
+                added.addLines(lines.stream().map(line -> deserializeLine(nbt, line)));
+            });
+            this.pages.add(added);
+        }));
     }
 
     public static HologramLine deserializeLine(final TagDeserializationContext context, final CompoundTag line) {
@@ -686,18 +767,11 @@ public class PaperHologram implements Hologram, TagSerializable<CompoundTag> {
     public Hologram copyFrom(final Hologram other) {
         despawn();
 
-        lines.clear();
-        other.forEach(line -> {
-            final var hologramLine = switch (line) {
-                case final EntityHologramLine entityLine -> addEntityLine(entityLine.getEntityType());
-                case final BlockHologramLine blockLine -> addBlockLine();
-                case final ItemHologramLine itemLine -> addItemLine();
-                case final TextHologramLine textLine -> addTextLine();
-                case final PagedHologramLine pagedLine -> addPagedLine();
-                default -> null;
-            };
-            if (hologramLine != null) hologramLine.copyFrom(line);
-        });
+        currentPages.clear();
+        final var copies = other.getPages();
+        while (pages.size() > copies.size()) removePage(pages.size() - 1);
+        while (pages.size() < copies.size()) addPage();
+        for (var index = 0; index < copies.size(); index++) pages.get(index).copyFrom(copies.get(index));
 
         viewers.clear();
         viewers.addAll(other.getViewers());

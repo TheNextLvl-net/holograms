@@ -7,6 +7,7 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 @NullMarked
@@ -23,10 +24,10 @@ public final class EmptyEconomyProvider implements EconomyProvider {
     }
 
     @Override
-    public boolean withdraw(final Player player, @Nullable final String currency, final double amount) {
-        if (amount == 0) return true;
+    public CompletableFuture<Boolean> withdraw(final Player player, @Nullable final String currency, final double amount) {
+        if (amount == 0) return CompletableFuture.completedFuture(true);
         plugin.getComponentLogger().warn("No economy provider installed, cannot withdraw money");
-        return false;
+        return CompletableFuture.completedFuture(false);
     }
 
     @Override
